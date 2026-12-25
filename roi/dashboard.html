@@ -4,165 +4,164 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Transaction ROI</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23283a8c' d='M3 1h10v14l-2-1.5L9.5 15 8 13.5 6.5 15 5 13.5 3 15z'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23ffd21f' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23141414' d='M3 4h4v9H3z'/%3E%3Cpath fill='%23c8261b' d='M9 4h4v5H9z'/%3E%3C/svg%3E">
 <style>
+/* Money made is black, money lost is red, and yellow is the highlighter that marks what is selected. */
 :root {
   color-scheme: light;
-  --page: #e4e9f3; --surface: #f8faff; --paper: #ffffff; --ink: #1a2350; --soft: #55608a; --line: #cbd3e6;
-  --axis: #97a3c4; --gain: #257de0; --loss: #d93a3f; --carbon: #283a8c; --on-carbon: #ffffff;
-  --shadow: 0 1px 2px rgba(26,35,80,.12), 0 10px 28px rgba(26,35,80,.14);
-  --display: Bahnschrift, "DIN Alternate", "Avenir Next Condensed", "Roboto Condensed", system-ui, sans-serif;
-  --mono: "Cascadia Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --page: #ffffff; --panel: #f1f1f1; --ink: #141414; --soft: #595959; --line: #d2d2d2; --axis: #8a8a8a;
+  --loss: #c8261b; --mark: #ffd21f; --on-mark: #141414;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --page: #11152a; --surface: #1a2040; --paper: #232b52; --ink: #e8ecfb; --soft: #a5b0d6; --line: #333d6b;
-    --axis: #5a679c; --gain: #4a9bf2; --loss: #f0696b; --carbon: #a9b8ff; --on-carbon: #11152a;
-    --shadow: 0 10px 28px rgba(0,0,0,.4);
+    --page: #191919; --panel: #272727; --ink: #f0f0f0; --soft: #b0b0b0; --line: #444444; --axis: #858585; --loss: #ff6d5e;
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
 [hidden] { display: none !important; }
 h1, h2, h3, p, dl, dd { margin: 0; }
+h2 { font-size: 20px; line-height: 1.25; }
 button, input, select, textarea { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--gain); outline-offset: 2px; }
-.wrap { max-width: 1320px; margin: 0 auto; padding: 24px 28px 64px; }
-.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .soft { color: var(--soft); }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.red { color: var(--loss); }
 
-header { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; margin-bottom: 18px; }
-header h1 { font: 700 22px/1.2 var(--display); }
-.industries { display: flex; gap: 8px; overflow-x: auto; padding: 3px 3px 12px; margin: 0 -3px; }
-.industries button { flex: 0 0 auto; text-align: left; border: 1px solid var(--line); background: var(--surface);
-  border-radius: 8px; padding: 8px 14px; cursor: pointer; }
-.industries button:hover { border-color: var(--axis); }
-.industries button[aria-pressed=true] { background: var(--carbon); border-color: var(--carbon); color: var(--on-carbon); }
-.industries strong { display: block; font-weight: 600; }
-.industries span { font: 13px var(--mono); }
-.filters { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: end; margin-bottom: 20px; }
-.filters label { display: grid; gap: 3px; font-size: 13px; color: var(--soft); min-width: 0; }
-.filters :is(input, select), #token input { height: 38px; border: 1px solid var(--axis); border-radius: 6px;
-  background: var(--surface); color: var(--ink); padding: 0 10px; max-width: 100%; }
-.plain { height: 38px; border: 1px solid var(--axis); border-radius: 6px; background: transparent; padding: 0 14px; cursor: pointer; }
-.plain:hover:not(:disabled) { background: var(--line); }
-.plain:disabled { opacity: .45; cursor: default; }
-.solid { background: var(--carbon); border-color: var(--carbon); color: var(--on-carbon); }
-.solid:hover:not(:disabled) { background: var(--carbon); opacity: .88; }
+header { background: var(--mark); color: var(--on-mark); padding: 13px 28px; display: flex; flex-wrap: wrap; gap: 0 18px; align-items: baseline; }
+header h1 { font-size: 20px; }
+#token, #fatal, #empty { padding: 28px; }
+#fatal { color: var(--loss); font-weight: 700; }
+#app { display: grid; grid-template-columns: 196px minmax(0, 1fr) 336px; gap: 40px; padding: 26px 28px 72px; align-items: start; max-width: 1560px; }
 
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 28px; align-items: start; }
-main { display: grid; gap: 20px; min-width: 0; transition: opacity .15s; }
-.busy main { opacity: .55; }
-section { background: var(--surface); border-radius: 12px; padding: 22px 24px; min-width: 0; }
-section > h2, .head h2 { font: 700 19px/1.25 var(--display); }
-.head { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.verdict { font: 700 clamp(28px, 4vw, 46px)/1.08 var(--display); text-wrap: balance; max-width: 20ch; }
-.verdict + p { margin: 12px 0 24px; max-width: 62ch; }
+.industries button { display: flex; justify-content: space-between; gap: 10px; width: 100%; border: 0; background: none; text-align: left;
+  padding: 6px 8px; margin: 0; cursor: pointer; }
+.industries button:hover { background: var(--panel); }
+.industries button[aria-pressed=true] { background: var(--mark); color: var(--on-mark); font-weight: 700; }
+.industries button[aria-pressed=true] .red { color: inherit; }
+.industries strong { font-weight: inherit; }
+.industries span { white-space: nowrap; }
+.filters { display: grid; gap: 10px; margin-top: 26px; padding: 0 8px; }
+.filters label { display: grid; gap: 2px; font-size: 13px; min-width: 0; }
+:is(.filters, #token, .head) :is(input, select) { height: 34px; width: 100%; border: 1px solid var(--axis); border-radius: 3px; background: var(--page); padding: 0 6px; }
+.head #version, #token #tokenValue { width: auto; margin-left: 6px; }
+.plain { height: 34px; border: 1px solid var(--ink); border-radius: 3px; background: var(--page); padding: 0 12px; cursor: pointer; }
+.plain:hover:not(:disabled) { background: var(--panel); }
+.plain:disabled { opacity: .4; cursor: default; }
+.solid, .solid:hover:not(:disabled) { background: var(--ink); color: var(--page); font-weight: 700; }
 
-.bars { display: grid; gap: 4px; }
-.bar { display: grid; grid-template-columns: 148px minmax(0, 1fr) 118px; gap: 12px; align-items: center; min-height: 34px; border-radius: 4px; }
-.bar b { font-weight: 500; line-height: 1.2; }
-.bar small { display: block; color: var(--soft); font-size: 12.5px; }
-.bar .num { text-align: right; font-family: var(--mono); font-size: 14px; }
-.bar.total { border-top: 1px solid var(--axis); margin-top: 4px; padding-top: 8px; }
-.bar.total :is(b, .num) { font-weight: 700; }
-.track { position: relative; height: 20px; }
-.track i { position: absolute; top: 0; bottom: 0; min-width: 2px; background: var(--loss); border-radius: 0 4px 4px 0; }
-.track i.neg { border-radius: 4px 0 0 4px; }
-.track i.gain { background: var(--gain); }
-.track::before { content: ""; position: absolute; left: var(--zero, 0); top: -7px; bottom: -7px; width: 1px; background: var(--axis); }
-.key { display: flex; gap: 16px; font-size: 13px; color: var(--soft); margin-top: 12px; }
-.key span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--gain); margin-right: 6px; }
-.key span + span::before { background: var(--loss); }
+main { display: grid; gap: 52px; min-width: 0; }
+.busy main { opacity: .5; }
+section { min-width: 0; }
+.head { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; margin-bottom: 12px; }
+#verdict { font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+#summary { margin-top: 6px; max-width: 74ch; }
+#notice { margin-top: 4px; }
 
-.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; }
-.seg button { border: 0; background: transparent; padding: 6px 12px; cursor: pointer; }
-.seg button:hover { background: var(--line); }
-.seg button[aria-pressed=true] { background: var(--carbon); color: var(--on-carbon); }
-.seg button:focus-visible { outline-offset: -3px; }
+.bar { display: grid; grid-template-columns: 150px minmax(0, 1fr) 104px; gap: 12px; align-items: center; min-height: 36px; }
+.bar b { font-weight: 400; line-height: 1.2; }
+.bar small { display: block; color: var(--soft); font-size: 13px; }
+.bar .num { text-align: right; white-space: nowrap; }
+.track { position: relative; height: 22px; }
+.track i { position: absolute; top: 0; bottom: 0; left: calc(var(--at) * 1%); width: calc(var(--len) * 1%); min-width: 2px; background: var(--loss); }
+.track i.gain { background: var(--ink); }
+.track::before { content: ""; position: absolute; left: calc(var(--zero) * 1%); top: -7px; bottom: -7px; width: 1px; background: var(--axis); }
+/* Wide screens: the sum reads left to right, each amount under the step it makes. */
+@media (min-width: 700px) {
+  .first { container-type: inline-size; }
+  #waterfall { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-top: 30px; }
+  #waterfall .bar { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  #waterfall .track { height: 210px; margin-bottom: 14px; }
+  #waterfall i { left: 0; right: 0; width: auto; top: auto; bottom: calc(var(--at) * 1%); height: calc(var(--len) * 1%); min-height: 2px; }
+  #waterfall .bar:nth-child(-n+4) i::after { content: ""; position: absolute; left: 100%; width: 14px; top: 0; border-top: 1px solid var(--axis); }
+  #waterfall .bar:nth-child(-n+4) i.neg::after { top: auto; bottom: 0; }
+  #waterfall .track::before { left: 0; right: -14px; width: auto; height: 1px; top: auto; bottom: calc(var(--zero) * 1%); }
+  #waterfall .total .track::before { right: 0; }
+  #waterfall .num { order: 1; text-align: left; font-size: clamp(14px, 3.05cqw, 25px); font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+  #waterfall b { order: 2; }
+}
+#waterfall .total b { font-weight: 700; }
+
+.seg { display: inline-flex; flex-wrap: wrap; }
+.seg button { border: 0; background: none; padding: 3px 8px; cursor: pointer; }
+.seg button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.seg button[aria-pressed=true] { background: var(--mark); color: var(--on-mark); font-weight: 700; }
 
 #trend { position: relative; }
 #trend svg { display: block; width: 100%; height: 230px; }
-#trend text { fill: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
-.tip { position: absolute; top: 0; pointer-events: none; background: var(--ink); color: var(--surface); border-radius: 6px;
-  padding: 7px 10px; font-size: 13px; line-height: 1.35; white-space: nowrap; }
+#trend text { fill: var(--soft); font-size: 12px; }
+.tip { position: absolute; top: 0; pointer-events: none; background: var(--mark); color: var(--on-mark); padding: 5px 9px; font-size: 13px; line-height: 1.35; white-space: nowrap; }
 .tip b { display: block; font-size: 15px; }
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { font-size: 13px; font-weight: 500; color: var(--soft); white-space: nowrap; }
-th button { border: 0; background: none; padding: 0; color: inherit; cursor: pointer; font: inherit; }
-th button:hover { color: var(--ink); text-decoration: underline; }
+th, td { padding: 7px 10px; text-align: left; vertical-align: top; }
+th { font-size: 13px; line-height: 1.25; vertical-align: bottom; border-bottom: 2px solid var(--ink); }
+tbody tr:nth-child(even) { background: var(--panel); }
+th button { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; text-align: inherit; }
+th button:hover { text-decoration: underline; }
 th.r, td.r { text-align: right; }
-td.r { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.r { white-space: nowrap; }
 tr.pick { cursor: pointer; }
-tr.pick:hover { background: color-mix(in srgb, var(--line) 45%, transparent); }
-tr[aria-current=true] { box-shadow: inset 4px 0 var(--carbon); background: color-mix(in srgb, var(--line) 45%, transparent); }
-td button { border: 0; background: none; padding: 0; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+tr.pick:hover td:first-child { text-decoration: underline; }
+tbody tr[aria-current=true] { background: var(--mark); color: var(--on-mark); }
+tr[aria-current=true] .red { color: inherit; }
+td button { white-space: nowrap; border: 0; background: none; padding: 0; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .pager { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
-details { margin-top: 12px; }
-summary { cursor: pointer; color: var(--soft); font-size: 14px; }
-.notice { border-left: 4px solid var(--loss); padding: 12px 16px; background: var(--surface); border-radius: 0 8px 8px 0; }
+details { margin-top: 10px; }
+summary { cursor: pointer; }
 
-/* The receipt: the one loud object on the page. */
 aside { position: sticky; top: 20px; min-width: 0; }
-.slip { --cut: 9px; background: var(--paper); font: 13.5px/1.5 var(--mono); padding: 26px 22px 34px; filter: none;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), 95% 100%, 90% calc(100% - var(--cut)), 85% 100%, 80% calc(100% - var(--cut)), 75% 100%, 70% calc(100% - var(--cut)), 65% 100%, 60% calc(100% - var(--cut)), 55% 100%, 50% calc(100% - var(--cut)), 45% 100%, 40% calc(100% - var(--cut)), 35% 100%, 30% calc(100% - var(--cut)), 25% 100%, 20% calc(100% - var(--cut)), 15% 100%, 10% calc(100% - var(--cut)), 5% 100%, 0 calc(100% - var(--cut))); }
-.shade { filter: drop-shadow(0 6px 14px rgba(26,35,80,.2)); }
-.slip h2 { font: 700 19px/1.2 var(--display); overflow-wrap: anywhere; }
-.slip dl { display: grid; gap: 3px; border-top: 2px dashed var(--axis); margin-top: 12px; padding-top: 12px; }
+.slip { background: var(--panel); padding: 18px 20px 20px; font-size: 14px; }
+.slip h2, .slip p { overflow-wrap: anywhere; }
+.slip .outcome { margin: 12px 0; }
+.slip .outcome b { font-size: 17px; }
+.slip dl { border-top: 1px solid var(--axis); margin-top: 10px; padding-top: 10px; display: grid; gap: 5px; }
 .slip dl div { display: flex; justify-content: space-between; gap: 14px; }
 .slip dt { min-width: 0; overflow-wrap: anywhere; }
-.slip dt small { display: block; color: var(--soft); font-size: 12px; }
+.slip dt small { display: block; color: var(--soft); font-size: 12.5px; }
 .slip dd { white-space: nowrap; }
-.slip .big { font-size: 25px; font-weight: 700; line-height: 1.3; }
-.stamp { display: inline-block; margin: 16px 0 2px; padding: 3px 12px; border: 3px solid var(--loss); color: var(--loss); border-radius: 5px;
-  font: 700 21px/1.25 var(--display); transform: rotate(-4deg); }
-.stamp.good { border-color: var(--gain); color: var(--gain); }
-.why { margin-top: 10px; font-size: 12.5px; color: var(--soft); overflow-wrap: anywhere; }
-@media (prefers-reduced-motion: no-preference) {
-  .slip.print { animation: print .45s steps(14); }
-  @keyframes print { from { transform: translateY(-14px); } }
-}
-.under { margin-top: 14px; display: grid; gap: 10px; }
-.under p { font-size: 13.5px; }
-.editor textarea { width: 100%; height: 300px; resize: vertical; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface);
-  font: 12.5px/1.5 var(--mono); padding: 10px; margin: 6px 0 8px; white-space: pre; overflow-x: auto; }
-.error { color: var(--loss); font-weight: 500; overflow-wrap: anywhere; }
+.slip .big { font-size: 24px; font-weight: 700; line-height: 1.2; }
+.under { margin-top: 12px; }
+.editor textarea { width: 100%; height: 300px; resize: vertical; border: 1px solid var(--axis); border-radius: 3px; background: var(--page);
+  font: 12.5px/1.5 Consolas, Menlo, monospace; padding: 10px; margin: 6px 0 8px; white-space: pre; overflow-x: auto; }
+.error { color: var(--loss); overflow-wrap: anywhere; margin-top: 8px; }
 
-@media (max-width: 1020px) {
-  .layout { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1180px) {
+  #app { grid-template-columns: minmax(0, 1fr); gap: 34px; }
   main { display: contents; }
-  .layout > main > *, aside { order: 2; }
-  .layout > main > .first { order: 0; }
-  aside { position: static; order: 1; max-width: 460px; width: 100%; justify-self: center; scroll-margin-top: 12px; }
-  .busy .layout { opacity: .55; }
+  main > *, aside { order: 2; }
+  .rail, main > .first { order: 0; }
+  aside { position: static; order: 1; max-width: 480px; width: 100%; scroll-margin-top: 12px; }
+  .busy #app { opacity: .5; }
+  .industries { display: flex; overflow-x: auto; }
+  .industries button { display: block; width: auto; flex: 0 0 auto; }
+  .industries button span { display: block; }
+  .filters { grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); align-items: end; margin-top: 14px; }
 }
-@media (max-width: 560px) {
-  .wrap { padding: 16px 14px 48px; }
-  section { padding: 18px 16px; }
+@media (max-width: 699px) {
+  header { padding: 12px 16px; }
+  #app { padding: 14px 16px 48px; }
+  #waterfall { margin-top: 18px; }
   .bar { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 5px 0; }
   .bar .track { grid-column: 1 / -1; grid-row: 2; height: 14px; }
   .track::before { top: 0; bottom: 0; }
-  .filters { display: grid; grid-template-columns: 1fr 1fr; }
-  .filters :is(input, select) { width: 100%; }
+  #waterfall .track::before { display: none; }
 }
 </style>
 </head>
 <body>
-<div class="wrap" id="root">
-  <header><h1>Transaction ROI</h1><p class="soft" id="tag">What each transaction cost, and what it was worth</p></header>
+<div id="root">
+  <header><h1>Transaction ROI</h1><p id="tag">What each transaction cost, and what it was worth</p></header>
 
   <form id="token" hidden>
     <section><h2>Enter the access token</h2><p class="soft">This server needs the token set in ROI_API_TOKEN. It is kept only until you close this tab.</p><br>
     <label>Access token <input type="password" id="tokenValue" autocomplete="off" required></label> <button class="plain solid">Continue</button></section>
   </form>
-  <p id="fatal" class="notice" role="alert" hidden></p>
-  <p id="empty" class="notice" hidden>No transactions yet. Load the sample log with <code>python -m roi ingest data/mock_transactions.jsonl</code>, then reload this page.</p>
+  <p id="fatal" role="alert" hidden></p>
+  <p id="empty" hidden>No transactions yet. Load the sample log with <code>python -m roi ingest data/mock_transactions.jsonl</code>, then reload this page.</p>
 
   <div id="app" hidden>
+    <div class="rail">
     <nav class="industries" id="industries" aria-label="Industry"></nav>
     <form class="filters" id="filters">
       <label>From <input type="date" name="from"></label>
@@ -173,36 +172,34 @@ aside { position: sticky; top: 20px; min-width: 0; }
       <label>Outcome <select name="outcome_class"></select></label>
       <button type="reset" class="plain">Clear filters</button>
     </form>
-    <div class="layout">
+    </div>
       <main>
         <section class="first" aria-live="polite">
-          <p class="verdict" id="verdict"></p><p id="summary"></p>
-          <div class="bars" id="waterfall"></div>
-          <div class="key"><span>Adds to the result</span><span>Takes away</span></div>
+          <h2 id="verdict"></h2><p id="summary"></p><p class="soft" id="notice" hidden></p>
+          <div id="waterfall"></div>
         </section>
-        <p class="notice" id="notice" hidden></p>
-        <section><div class="head"><h2>Net by outcome</h2></div><div class="bars" id="classes"></div></section>
+        <section><div class="head"><h2>Net by outcome</h2></div><div id="classes"></div></section>
         <section>
           <div class="head"><h2>Net over time</h2><div class="seg" id="period" role="group" aria-label="Period"></div></div>
           <div id="trend"></div>
           <details><summary>Show as a table</summary><div class="scroll" id="trendTable"></div></details>
         </section>
         <section>
-          <div class="head"><h2>Where it happens</h2><div class="seg" id="group" role="group" aria-label="Group by"></div></div>
+          <div class="head"><h2>Breakdown</h2><div class="seg" id="group" role="group" aria-label="Group by"></div></div>
           <div class="scroll" id="breakdown"></div>
         </section>
         <section id="versions" hidden>
-          <div class="head"><h2>Same history, different config</h2><label class="soft">Price everything with version <select id="version" class="plain"></select></label></div>
+          <div class="head"><h2>Re-run with another config version</h2><label>Price everything with version <select id="version"></select></label></div>
           <div class="scroll" id="compare"></div>
         </section>
         <section>
-          <div class="head"><h2>Transactions that lost the most</h2></div>
+          <div class="head"><h2>Biggest losses</h2></div>
           <div class="scroll" id="worst"></div>
           <div class="pager"><button class="plain" id="prev" type="button">Previous</button><button class="plain" id="next" type="button">Next</button><span class="soft" id="page"></span></div>
         </section>
       </main>
       <aside id="receiptArea" aria-label="Transaction receipt">
-        <div class="shade"><div class="slip" id="slip" aria-live="polite"></div></div>
+        <div class="slip" id="slip" aria-live="polite"></div>
         <div class="under">
           <button class="plain solid" type="button" id="edit">Edit and re-price</button>
           <form class="editor" id="editor" hidden>
@@ -213,7 +210,6 @@ aside { position: sticky; top: 20px; min-width: 0; }
           </form>
         </div>
       </aside>
-    </div>
   </div>
 </div>
 <script>
@@ -251,6 +247,7 @@ function money(v, {sign = false, digits} = {}) {
 }
 const fine = v => new Intl.NumberFormat("en-US", {style: "currency", currency, minimumFractionDigits: 4, maximumFractionDigits: 4}).format(v);
 const cash = (v, sign = true) => money(v, {sign, digits: 2});
+const amount = v => el("span", {className: v < 0 ? "red" : ""}, cash(v));
 const roi = v => v == null ? "\u2014" : v.toFixed(2).replace("-", "\u2212");
 const day = s => new Date(s + "T00:00:00Z");
 const nice = (s, o) => day(s).toLocaleDateString("en-GB", {timeZone: "UTC", ...o});
@@ -303,13 +300,13 @@ function bars(id, rows) {
   const at = v => (v - low) / ((high - low) || 1) * 100;
   fill(id, ...rows.map(r => {
     const mark = el("i", {className: (r.value >= 0 ? "gain" : "") + (r.end < r.start ? " neg" : "")});
-    mark.style.left = at(Math.min(r.start, r.end)) + "%";
-    mark.style.width = Math.abs(at(r.end) - at(r.start)) + "%";
+    mark.style.setProperty("--at", at(Math.min(r.start, r.end)));
+    mark.style.setProperty("--len", Math.abs(at(r.end) - at(r.start)));
     if (!r.value) mark.hidden = true;
     const track = el("div", {className: "track", "aria-hidden": "true"}, mark);
-    track.style.setProperty("--zero", at(0) + "%");
+    track.style.setProperty("--zero", at(0));
     return el("div", {className: "bar" + (r.total ? " total" : ""), title: `${r.name}: ${cash(r.value)}`},
-      el("b", {}, r.name, r.note ? el("small", {}, r.note) : null), track, el("span", {className: "num"}, cash(r.value)));
+      el("b", {}, r.name, r.note ? el("small", {}, r.note) : null), track, el("span", {className: "num" + (r.value < 0 ? " red" : "")}, cash(r.value)));
   }));
 }
 
@@ -324,7 +321,7 @@ function showSummary(total, classes) {
   const leak = classes.filter(c => c.net < 0 && c.outcome_class !== "success").sort((a, b) => a.net - b.net)[0];
   $("summary").textContent = `${many(total.transactions)} cost ${cash(total.total_cost, false)} to run. ` +
     (total.roi == null ? "ROI can't be worked out without a cost. " : `Every ${cash(1, false)} spent ${total.roi >= 0 ? "gained" : "lost"} ${cash(Math.abs(total.roi), false)} (ROI ${roi(total.roi)}). `) +
-    (leak ? `The biggest leak is ${CLASSES[leak.outcome_class].toLowerCase()} outcomes: ${cash(leak.net)} over ${count(leak.transactions)}.` : "");
+    (leak ? `Largest loss: ${CLASSES[leak.outcome_class].toLowerCase()} outcomes, ${cash(leak.net)} over ${many(leak.transactions)}.` : "");
   let run = 0;
   const steps = [["Value earned", total.value], ["Penalties", -total.penalty], ["Infrastructure", -total.infrastructure_cost], ["Labour", -total.labour_cost]]
     .map(([name, value]) => { const start = run; run += value; return {name, value, start, end: run}; });
@@ -351,11 +348,10 @@ function drawTrend() {
   }
   const cursor = svg("rect", {y: top, height: H - top - bottom, width: band, fill: "var(--line)", opacity: 0});
   chart.append(cursor);
-  const every = Math.ceil(trend.length / Math.floor((W - left) / 74)), width = Math.min(24, Math.max(1, band - 2));
+  const every = Math.ceil(trend.length / Math.floor((W - left) / 74)), width = Math.min(44, Math.max(1, band - 2));
   trend.forEach((t, i) => {
-    const x = left + i * band + (band - width) / 2, a = y(0), b = y(t.net), r = Math.min(4, width / 2, Math.abs(a - b)), s = b < a ? 1 : -1;
-    if (t.net) chart.append(svg("path", {fill: t.net > 0 ? "var(--gain)" : "var(--loss)",
-      d: `M${x} ${a}V${b + s * r}Q${x} ${b} ${x + r} ${b}H${x + width - r}Q${x + width} ${b} ${x + width} ${b + s * r}V${a}Z`}));
+    const x = left + i * band + (band - width) / 2, a = y(0), b = y(t.net);
+    if (t.net) chart.append(svg("rect", {x, y: Math.min(a, b), width, height: Math.max(1, Math.abs(a - b)), fill: t.net > 0 ? "var(--ink)" : "var(--loss)"}));
     if (i % every === 0) chart.append(svg("text", {x: left + i * band + band / 2, y: H - 6, "text-anchor": "middle"}, t.short));
   });
   const tip = el("div", {className: "tip", hidden: true, role: "status"});
@@ -393,14 +389,14 @@ async function loadTrend(mine = turn) {
   });
   drawTrend();
   fill("trendTable", table([{name: PERIODS[period], cell: r => r.long}, {name: "Transactions", right: 1, cell: r => count(r.transactions)},
-    {name: "Cost", right: 1, cell: r => cash(r.total_cost, false)}, {name: "Net", right: 1, cell: r => cash(r.net)}], trend));
+    {name: "Cost", right: 1, cell: r => cash(r.total_cost, false)}, {name: "Net", right: 1, cell: r => amount(r.net)}], trend));
 }
 async function loadBreakdown(mine = turn) {
   const {group} = state, {rows} = await api("report", {...filters(), by: group});
   if (mine !== turn || group !== state.group) return;
   const columns = [[group, GROUPS[group], r => group === "config_version" ? r[group] : words(r[group])], ["transactions", "Transactions", r => count(r.transactions)], ["total_cost", "Cost", r => cash(r.total_cost, false)],
-    ["value", "Value", r => cash(r.value, false)], ["penalty", "Penalties", r => cash(-r.penalty)], ["net", "Net", r => cash(r.net)],
-    ["net_per_transaction", "Net each", r => cash(r.net_per_transaction)], ["roi", "ROI", r => roi(r.roi)]];
+    ["value", "Value", r => cash(r.value, false)], ["penalty", "Penalties", r => amount(-r.penalty)], ["net", "Net", r => amount(r.net)],
+    ["net_per_transaction", "Net each", r => amount(r.net_per_transaction)], ["roi", "ROI", r => roi(r.roi)]];
   const draw = () => {
     let [key, dir] = state.sort;
     if (!columns.some(c => c[0] === key)) key = group;
@@ -414,11 +410,11 @@ async function loadWorst(mine = turn) {
   const page = state.page, {transactions: rows} = await api("transactions", {...filters(), sort: "worst", limit: PAGE + 1, offset: page * PAGE});
   if (mine !== turn || page !== state.page) return;
   const shown = rows.slice(0, PAGE);
-  const pick = r => showStored(r.id).then(() => { if (innerWidth <= 1020) $("receiptArea").scrollIntoView(); }).catch(fail);
+  const pick = r => showStored(r.id).then(() => { if (innerWidth <= 1180) $("receiptArea").scrollIntoView(); }).catch(fail);
   fill("worst", shown.length ? table([
     {name: "Transaction", cell: r => el("button", {type: "button", "aria-label": "Show receipt for " + r.id, onclick(e) { e.stopPropagation(); pick(r); }}, r.id)},
     {name: "Type", cell: r => words(r.type)}, {name: "Outcome", cell: r => words(r.outcome)}, {name: "Team", cell: r => words(r.team)},
-    {name: "Cost", right: 1, cell: r => money(r.total_cost)}, {name: "Impact", right: 1, cell: r => cash(r.impact)}, {name: "Net", right: 1, cell: r => cash(r.net)}],
+    {name: "Cost", right: 1, cell: r => money(r.total_cost)}, {name: "Impact", right: 1, cell: r => amount(r.impact)}, {name: "Net", right: 1, cell: r => amount(r.net)}],
     shown, r => ({className: "pick", "data-id": r.id, onclick() { pick(r); }})) : el("p", {className: "soft"}, "No transactions match these filters."));
   $("prev").disabled = page === 0; $("next").disabled = rows.length <= PAGE;
   $("page").textContent = shown.length ? `${page * PAGE + 1} to ${page * PAGE + shown.length}` : "";
@@ -435,9 +431,9 @@ async function loadCompare(mine = turn) {
   const lines = Object.entries(CLASSES).map(([k, name]) => ({name, a: get(current, k), b: get(simulated, k)}));
   const sum = side => ({transactions: lines.reduce((s, l) => s + l[side].transactions, 0), net: lines.reduce((s, l) => s + l[side].net, 0)});
   lines.push({name: "All outcomes", a: sum("a"), b: sum("b")});
-  fill("compare", table([{name: "Outcome", cell: r => r.name}, {name: "Transactions now", right: 1, cell: r => count(r.a.transactions)}, {name: "Net now", right: 1, cell: r => cash(r.a.net)},
-    {name: `Transactions under ${version}`, right: 1, cell: r => count(r.b.transactions)}, {name: `Net under ${version}`, right: 1, cell: r => cash(r.b.net)},
-    {name: "Change", right: 1, cell: r => cash(r.b.net - r.a.net)}], lines));
+  fill("compare", table([{name: "Outcome", cell: r => r.name}, {name: "Transactions now", right: 1, cell: r => count(r.a.transactions)}, {name: "Net now", right: 1, cell: r => amount(r.a.net)},
+    {name: `Transactions under ${version}`, right: 1, cell: r => count(r.b.transactions)}, {name: `Net under ${version}`, right: 1, cell: r => amount(r.b.net)},
+    {name: "Change", right: 1, cell: r => amount(r.b.net - r.a.net)}], lines));
 }
 
 const TESTS = {eq: "is", ne: "is not", gt: "is above", gte: "is at least", lt: "is below", lte: "is at most", in: "is one of"};
@@ -460,15 +456,12 @@ function printReceipt(r, note) {
   const slip = $("slip");
   slip.replaceChildren(
     el("h2", {}, words(r.type)),
-    el("div", {}, r.id), el("div", {className: "soft"}, r.timestamp.replace("T", " ").replace("Z", " UTC")),
-    el("div", {className: "soft"}, `${words(r.channel)}, ${words(r.team)}`),
+    el("p", {className: "soft"}, `${r.id}, ${words(r.channel)}, ${words(r.team)}`), el("p", {className: "soft"}, r.timestamp.replace("T", " ").replace("Z", " UTC")),
+    el("p", {className: "outcome"}, el("b", {className: r.outcome_class === "success" ? "" : "red"}, CLASSES[r.outcome_class] + ". "), `${reason(r)} Config ${r.config_version}.${note ? " " + note : ""}`),
     el("dl", {}, ...r.lines.filter(l => l.amount || l.quantity).map(l => line(words(l.driver), `${count(l.quantity)} \u00d7 ${money(l.unit_cost, {digits: 6})}${l.estimated ? ", estimated" : ""}`, fine(l.amount))),
       ...r.shared.map(s => line(words(s.pool), "share of a team bill", fine(s.amount)))),
-    el("dl", {}, line("Cost", "", fine(r.total_cost)), line(r.impact >= 0 ? "Value" : "Penalty", words(r.outcome), cash(r.impact))),
-    el("dl", {}, line("Net", "", cash(r.net), "big"), line("ROI", "", roi(r.roi))),
-    el("div", {className: "stamp" + (r.outcome_class === "success" ? " good" : "")}, CLASSES[r.outcome_class]),
-    el("p", {className: "why"}, `${reason(r)} Config ${r.config_version}.${note ? " " + note : ""}`));
-  slip.classList.remove("print"); void slip.offsetWidth; slip.classList.add("print");
+    el("dl", {}, line("Cost", "", fine(r.total_cost)), line(r.impact >= 0 ? "Value" : "Penalty", words(r.outcome), amount(r.impact))),
+    el("dl", {}, line("Net", "", amount(r.net), "big"), line("ROI", "", roi(r.roi))));
 }
 let asked = 0;
 async function showStored(id) {
@@ -525,7 +518,7 @@ async function start() {
   segment("group", GROUPS, "group", loadBreakdown);
   segment("period", PERIODS, "period", loadTrend);
   fill("industries", ...rows.map(r => { currency = r.currency; return el("button", {type: "button", "data-industry": r.industry, onclick() { choose(r.industry).catch(fail); }},
-    el("strong", {}, words(r.industry)), el("span", {}, cash(r.net))); }));
+    el("strong", {}, words(r.industry)), amount(r.net)); }));
   await choose(rows.some(r => r.industry === url.industry) ? url.industry : rows[0].industry, url);
 }
 
