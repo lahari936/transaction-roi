@@ -324,3 +324,5 @@ def test_vercel_entry_point():
     import runpy
     app = runpy.run_path(str(ROOT / "api" / "index.py"))["app"]
     assert len(call(app, "GET", "/v1/report", "by=industry", host="x.vercel.app")[1]["rows"]) == 7
+    status, result = call(app, "GET", "/api/index", "__path=/v1/report&by=team&industry=voice", host="x.vercel.app")
+    assert status == 200 and "team" in result["rows"][0]

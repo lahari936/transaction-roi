@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{"source": "/(.*)", "destination": "/api/index"}],
+  "rewrites": [{"source": "/(.*)", "destination": "/api/index?__path=/$1"}],
   "functions": {"api/index.py": {"includeFiles": "{roi,packs,data}/**"}}
 }

@@ -4,6 +4,8 @@ Works out what every single transaction cost, how it turned out, and what it was
 
 Python 3.11 or newer. No packages to install (pytest only if you want to run the tests).
 
+**[Live demo](https://transaction-roi.vercel.app)** (made-up data)
+
 ![Dashboard showing chatbot ROI, with a priced receipt for one transaction](docs/dashboard.png)
 
 ## Try it

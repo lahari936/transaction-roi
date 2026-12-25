@@ -5,6 +5,7 @@ Vercel's disk is temporary, so each instance rebuilds the ledger from the files 
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -22,4 +23,14 @@ with Store(db, packs) as store:
         store.add_pool(bill)
     store.report()  # share the bills out now, not on the first visit
 
-app = make_app(db, packs, read_only=True)
+demo = make_app(db, packs, read_only=True)
+
+
+def app(environ, start_response):
+    """Vercel reports every request as /api/index, so vercel.json passes the real path as __path."""
+    query = parse_qsl(environ.get("QUERY_STRING", ""), keep_blank_values=True)
+    paths = [value for key, value in query if key == "__path"]
+    if paths:
+        rest = urlencode([(key, value) for key, value in query if key != "__path"])
+        environ = {**environ, "PATH_INFO": paths[-1], "QUERY_STRING": rest}
+    return demo(environ, start_response)
