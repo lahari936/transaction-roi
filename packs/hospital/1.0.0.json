@@ -1,0 +1,72 @@
+{
+  "industry": "hospital",
+  "version": "1.0.0",
+  "effective_from": "2025-01-01T00:00:00Z",
+  "currency": "USD",
+  "description": "Hospital administration only, not clinical decisions. Values are illustrative and to be replaced with your own figures.",
+  "outcomes": {
+    "completed": {"class": "success"},
+    "admin_error": {"class": "wrong", "description": "Booking, form or record had to be corrected afterwards"},
+    "coverage_misstated": {"class": "wrong", "description": "Eligibility answer did not match the payer's actual coverage"},
+    "claim_denied": {"class": "wrong", "description": "Payer denied the submitted bill"},
+    "resubmission_loop": {"class": "looped", "description": "Same request or form submitted three or more times"},
+    "system_outage": {"class": "errored"},
+    "no_response": {"class": "no_answer"}
+  },
+  "default_outcome": "no_response",
+  "cost_drivers": {
+    "ehr_transactions": {"category": "infrastructure", "unit_cost": "0.015", "description": "Reads and writes to the health record system"},
+    "clearinghouse_calls": {"category": "infrastructure", "unit_cost": "0.25", "description": "Payer eligibility and claim messages"},
+    "sms_reminders": {"category": "infrastructure", "unit_cost": "0.012"},
+    "document_pages": {"category": "infrastructure", "unit_cost": "0.008"},
+    "clerk_minutes": {"category": "labour", "unit_cost": "0.55"},
+    "coder_minutes": {"category": "labour", "unit_cost": "0.90", "description": "Billing coder time"}
+  },
+  "shared_pools": {
+    "ehr_platform": {"category": "infrastructure", "driver": "ehr_transactions"},
+    "admin_management": {"category": "labour", "driver": null}
+  },
+  "classify": [
+    {"outcome": "admin_error", "when": [{"field": "signals.corrected_later", "op": "eq", "value": true}]},
+    {"outcome": "resubmission_loop", "when": [{"field": "signals.attempts", "op": "gte", "value": 3}]},
+    {"outcome": "system_outage", "when": [{"field": "signals.error_code", "op": "exists", "value": true}]},
+    {"outcome": "completed", "when": [{"field": "signals.completed", "op": "eq", "value": true}]}
+  ],
+  "impacts": {
+    "completed": {"value": "8.00"},
+    "admin_error": {"penalty": "22.00"},
+    "coverage_misstated": {"penalty": "20.00", "rate": "0.10", "of": "signals.uncovered_amount"},
+    "claim_denied": {"penalty": "35.00", "rate": "0.05", "of": "signals.billed_amount"},
+    "resubmission_loop": {"penalty": "16.00"},
+    "system_outage": {"penalty": "7.00"},
+    "no_response": {"penalty": "9.00"}
+  },
+  "transaction_types": {
+    "appointment_booking": {
+      "default_usage": {"ehr_transactions": 3, "sms_reminders": 2},
+      "impacts": {"completed": {"value": "14.00"}, "no_response": {"penalty": "25.00"}}
+    },
+    "eligibility_check": {
+      "default_usage": {"ehr_transactions": 1, "clearinghouse_calls": 1},
+      "classify": [
+        {"outcome": "coverage_misstated", "when": [{"field": "signals.coverage_matched", "op": "eq", "value": false}]}
+      ]
+    },
+    "billing_submission": {
+      "default_usage": {"ehr_transactions": 4, "clearinghouse_calls": 1, "coder_minutes": 6},
+      "classify": [
+        {"outcome": "claim_denied", "when": [{"field": "signals.payer_decision", "op": "eq", "value": "denied"}]}
+      ],
+      "impacts": {"completed": {"value": "10.00", "rate": "0.02", "of": "signals.billed_amount"}}
+    },
+    "discharge_paperwork": {
+      "description": "Administrative forms only. Delays are priced higher because they hold up a bed.",
+      "default_usage": {"ehr_transactions": 5, "document_pages": 8, "clerk_minutes": 10},
+      "impacts": {
+        "completed": {"value": "20.00"},
+        "resubmission_loop": {"penalty": "45.00"},
+        "no_response": {"penalty": "60.00"}
+      }
+    }
+  }
+}

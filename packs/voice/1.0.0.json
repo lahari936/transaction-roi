@@ -1,0 +1,66 @@
+{
+  "industry": "voice",
+  "version": "1.0.0",
+  "effective_from": "2025-01-01T00:00:00Z",
+  "currency": "USD",
+  "description": "Voice agents and IVR calls. Values are illustrative and must be replaced with your own.",
+  "outcomes": {
+    "contained": {"class": "success", "description": "Resolved by the voice agent without a human"},
+    "transferred_resolved": {"class": "success", "description": "Resolved after transfer to a human agent"},
+    "wrong_information": {"class": "wrong"},
+    "looped_prompt": {"class": "looped", "description": "Agent speaks essentially the same prompt three or more times"},
+    "call_dropped": {"class": "errored"},
+    "silent_call": {"class": "no_answer", "description": "Caller connected but no speech was heard"},
+    "unresolved_hangup": {"class": "no_answer"}
+  },
+  "default_outcome": "unresolved_hangup",
+  "cost_drivers": {
+    "telephony_minutes": {"category": "infrastructure", "unit_cost": "0.014"},
+    "speech_to_text_minutes": {"category": "infrastructure", "unit_cost": "0.0075"},
+    "text_to_speech_characters": {"category": "infrastructure", "unit_cost": "0.000015"},
+    "llm_input_tokens": {"category": "infrastructure", "unit_cost": "0.000003"},
+    "llm_output_tokens": {"category": "infrastructure", "unit_cost": "0.000015"},
+    "human_agent_minutes": {"category": "labour", "unit_cost": "0.75"},
+    "qa_review_minutes": {"category": "labour", "unit_cost": "0.55"}
+  },
+  "shared_pools": {
+    "voice_platform": {"category": "infrastructure", "driver": "telephony_minutes"},
+    "workforce_management": {"category": "labour", "driver": "human_agent_minutes"}
+  },
+  "classify": [
+    {"outcome": "wrong_information", "when": [{"field": "signals.information_correct", "op": "eq", "value": false}]},
+    {"outcome": "looped_prompt", "when": [{"field": "signals.agent_prompts", "op": "repeats", "value": {"count": 3, "similarity": "0.7"}}]},
+    {"outcome": "call_dropped", "when": [{"field": "signals.end_reason", "op": "in", "value": ["carrier_drop", "platform_error", "timeout"]}]},
+    {"outcome": "transferred_resolved", "when": [
+      {"field": "signals.resolved", "op": "eq", "value": true},
+      {"field": "signals.transferred", "op": "eq", "value": true}
+    ]},
+    {"outcome": "contained", "when": [{"field": "signals.resolved", "op": "eq", "value": true}]},
+    {"outcome": "silent_call", "when": [{"field": "signals.caller_speech_seconds", "op": "lte", "value": 1}]}
+  ],
+  "impacts": {
+    "contained": {"value": "6.50"},
+    "transferred_resolved": {"value": "4.00"},
+    "wrong_information": {"penalty": "14.00"},
+    "looped_prompt": {"penalty": "10.00"},
+    "call_dropped": {"penalty": "5.00"},
+    "silent_call": {"penalty": "0.50"},
+    "unresolved_hangup": {"penalty": "4.00"}
+  },
+  "transaction_types": {
+    "appointment_booking": {
+      "default_usage": {"telephony_minutes": 3, "speech_to_text_minutes": 3, "text_to_speech_characters": 900}
+    },
+    "phone_payment": {
+      "default_usage": {"telephony_minutes": 4, "speech_to_text_minutes": 4, "text_to_speech_characters": 1200},
+      "impacts": {
+        "contained": {"value": "1.00", "rate": "0.02", "of": "signals.payment_amount"},
+        "wrong_information": {"penalty": "25.00", "rate": "0.05", "of": "signals.payment_amount"}
+      }
+    },
+    "outage_report": {
+      "default_usage": {"telephony_minutes": 2, "speech_to_text_minutes": 2, "text_to_speech_characters": 600},
+      "impacts": {"call_dropped": {"penalty": "15.00"}}
+    }
+  }
+}

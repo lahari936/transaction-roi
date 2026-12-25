@@ -1,0 +1,63 @@
+{
+  "industry": "insurance",
+  "version": "1.0.0",
+  "effective_from": "2025-01-01T00:00:00Z",
+  "currency": "USD",
+  "description": "Claims operations. Values are illustrative and to be replaced with your own finance and claims figures.",
+  "outcomes": {
+    "processed": {"class": "success"},
+    "overpaid": {"class": "wrong", "description": "Claim paid above the correct amount; part of it is never recovered"},
+    "underpaid": {"class": "wrong", "description": "Claim paid below the correct amount; leads to rework and complaints"},
+    "incorrect_handling": {"class": "wrong", "description": "Claim or document had to be corrected afterwards"},
+    "document_rerequest_loop": {"class": "looped", "description": "Claimant asked for the same evidence three or more times"},
+    "system_failure": {"class": "errored"},
+    "no_response": {"class": "no_answer"}
+  },
+  "default_outcome": "no_response",
+  "cost_drivers": {
+    "policy_lookups": {"category": "infrastructure", "unit_cost": "0.02"},
+    "document_pages": {"category": "infrastructure", "unit_cost": "0.01", "description": "Pages scanned and extracted"},
+    "model_tokens": {"category": "infrastructure", "unit_cost": "0.000005"},
+    "fraud_checks": {"category": "infrastructure", "unit_cost": "0.35"},
+    "handler_minutes": {"category": "labour", "unit_cost": "0.70"},
+    "adjuster_minutes": {"category": "labour", "unit_cost": "1.10"}
+  },
+  "shared_pools": {
+    "claims_platform": {"category": "infrastructure", "driver": "policy_lookups"},
+    "claims_supervision": {"category": "labour", "driver": null}
+  },
+  "classify": [
+    {"outcome": "incorrect_handling", "when": [{"field": "signals.corrected_later", "op": "eq", "value": true}]},
+    {"outcome": "document_rerequest_loop", "when": [{"field": "signals.document_requests", "op": "gte", "value": 3}]},
+    {"outcome": "system_failure", "when": [{"field": "signals.error_code", "op": "exists", "value": true}]},
+    {"outcome": "processed", "when": [{"field": "signals.completed", "op": "eq", "value": true}]}
+  ],
+  "impacts": {
+    "processed": {"value": "12.00"},
+    "overpaid": {"penalty": "15.00", "rate": "0.60", "of": "signals.overpaid_amount"},
+    "underpaid": {"penalty": "30.00", "rate": "0.15", "of": "signals.underpaid_amount"},
+    "incorrect_handling": {"penalty": "20.00"},
+    "document_rerequest_loop": {"penalty": "18.00"},
+    "system_failure": {"penalty": "6.00"},
+    "no_response": {"penalty": "10.00"}
+  },
+  "transaction_types": {
+    "first_notice_of_loss": {
+      "default_usage": {"policy_lookups": 2, "handler_minutes": 8},
+      "impacts": {"processed": {"value": "18.00"}, "no_response": {"penalty": "35.00"}}
+    },
+    "document_intake": {"default_usage": {"policy_lookups": 1, "document_pages": 6}},
+    "claim_adjudication": {
+      "default_usage": {"policy_lookups": 3, "fraud_checks": 1, "adjuster_minutes": 20},
+      "classify": [
+        {"outcome": "overpaid", "when": [{"field": "signals.overpaid_amount", "op": "gt", "value": 0}]},
+        {"outcome": "underpaid", "when": [{"field": "signals.underpaid_amount", "op": "gt", "value": 0}]}
+      ],
+      "impacts": {"processed": {"value": "60.00"}, "no_response": {"penalty": "40.00"}}
+    },
+    "status_enquiry": {
+      "default_usage": {"policy_lookups": 1},
+      "impacts": {"processed": {"value": "5.00"}, "no_response": {"penalty": "3.00"}}
+    }
+  }
+}

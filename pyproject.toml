@@ -1,0 +1,11 @@
+[project]
+name = "transaction-roi"
+version = "1.0.0"
+description = "Config-driven ROI for every transaction, in any industry"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Unrelated globally installed plugins must not affect this suite.
+addopts = "--disable-plugin-autoload -p no:cacheprovider"

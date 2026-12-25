@@ -1,0 +1,16 @@
+[
+  {"id": "chatbot-model_hosting-may-jul-2026", "industry": "chatbot", "pool": "model_hosting", "start": "2026-05-01", "end": "2026-08-01", "amount": 60},
+  {"id": "chatbot-conversation_design-may-jul-2026", "industry": "chatbot", "pool": "conversation_design", "start": "2026-05-01", "end": "2026-08-01", "amount": 90},
+  {"id": "ecommerce-platform-may-jul-2026", "industry": "ecommerce", "pool": "platform", "start": "2026-05-01", "end": "2026-08-01", "amount": 60},
+  {"id": "ecommerce-support_team-may-jul-2026", "industry": "ecommerce", "pool": "support_team", "start": "2026-05-01", "end": "2026-08-01", "amount": 90},
+  {"id": "hospital-ehr_platform-may-jul-2026", "industry": "hospital", "pool": "ehr_platform", "start": "2026-05-01", "end": "2026-08-01", "amount": 60},
+  {"id": "hospital-admin_management-may-jul-2026", "industry": "hospital", "pool": "admin_management", "start": "2026-05-01", "end": "2026-08-01", "amount": 90},
+  {"id": "insurance-claims_platform-may-jul-2026", "industry": "insurance", "pool": "claims_platform", "start": "2026-05-01", "end": "2026-08-01", "amount": 60},
+  {"id": "insurance-claims_supervision-may-jul-2026", "industry": "insurance", "pool": "claims_supervision", "start": "2026-05-01", "end": "2026-08-01", "amount": 90},
+  {"id": "professional_services-knowledge_platform-may-jul-2026", "industry": "professional_services", "pool": "knowledge_platform", "start": "2026-05-01", "end": "2026-08-01", "amount": 60},
+  {"id": "professional_services-practice_operations-may-jul-2026", "industry": "professional_services", "pool": "practice_operations", "start": "2026-05-01", "end": "2026-08-01", "amount": 90},
+  {"id": "supply_chain-integration_platform-may-jul-2026", "industry": "supply_chain", "pool": "integration_platform", "start": "2026-05-01", "end": "2026-08-01", "amount": 60},
+  {"id": "supply_chain-control_tower-may-jul-2026", "industry": "supply_chain", "pool": "control_tower", "start": "2026-05-01", "end": "2026-08-01", "amount": 90},
+  {"id": "voice-voice_platform-may-jul-2026", "industry": "voice", "pool": "voice_platform", "start": "2026-05-01", "end": "2026-08-01", "amount": 60},
+  {"id": "voice-workforce_management-may-jul-2026", "industry": "voice", "pool": "workforce_management", "start": "2026-05-01", "end": "2026-08-01", "amount": 90}
+]

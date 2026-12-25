@@ -1,0 +1,49 @@
+{
+  "industry": "ecommerce",
+  "version": "1.0.0",
+  "effective_from": "2025-01-01T00:00:00Z",
+  "currency": "USD",
+  "description": "Online retail. Values are illustrative; replace with your finance team's figures.",
+  "outcomes": {
+    "completed": {"class": "success"},
+    "wrong_item_or_price": {"class": "wrong"},
+    "retry_loop": {"class": "looped", "description": "Shopper repeats the same action without progress"},
+    "system_error": {"class": "errored"},
+    "abandoned_no_response": {"class": "no_answer"}
+  },
+  "default_outcome": "abandoned_no_response",
+  "cost_drivers": {
+    "requests": {"category": "infrastructure", "unit_cost": "0.0004"},
+    "compute_seconds": {"category": "infrastructure", "unit_cost": "0.002"},
+    "payment_calls": {"category": "infrastructure", "unit_cost": "0.05"},
+    "support_minutes": {"category": "labour", "unit_cost": "0.60"}
+  },
+  "shared_pools": {
+    "platform": {"category": "infrastructure", "driver": "requests"},
+    "support_team": {"category": "labour", "driver": "support_minutes"}
+  },
+  "classify": [
+    {"outcome": "wrong_item_or_price", "when": [{"field": "signals.corrected_later", "op": "eq", "value": true}]},
+    {"outcome": "retry_loop", "when": [{"field": "signals.attempts", "op": "gte", "value": 4}]},
+    {"outcome": "system_error", "when": [{"field": "signals.http_status", "op": "gte", "value": 500}]},
+    {"outcome": "completed", "when": [{"field": "signals.confirmed", "op": "eq", "value": true}]}
+  ],
+  "impacts": {
+    "completed": {"value": "3.00"},
+    "wrong_item_or_price": {"penalty": "5.00"},
+    "retry_loop": {"penalty": "10.00"},
+    "system_error": {"penalty": "2.00"},
+    "abandoned_no_response": {"penalty": "1.00"}
+  },
+  "transaction_types": {
+    "add_to_cart": {"default_usage": {"requests": 3, "compute_seconds": "0.5"}},
+    "checkout": {
+      "default_usage": {"requests": 12, "compute_seconds": 2, "payment_calls": 1},
+      "impacts": {
+        "completed": {"value": 0, "rate": "0.18", "of": "signals.order_value"},
+        "wrong_item_or_price": {"penalty": "8.00", "rate": "0.10", "of": "signals.order_value"}
+      }
+    },
+    "return_request": {"default_usage": {"requests": 6, "compute_seconds": 1}}
+  }
+}

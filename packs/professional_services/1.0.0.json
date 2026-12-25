@@ -1,0 +1,69 @@
+{
+  "industry": "professional_services",
+  "version": "1.0.0",
+  "effective_from": "2025-01-01T00:00:00Z",
+  "currency": "USD",
+  "description": "Consulting, legal and accounting work. Values are illustrative and must be replaced with your own.",
+  "outcomes": {
+    "accepted": {"class": "success"},
+    "incorrect_deliverable": {"class": "wrong", "description": "Error found after the work was delivered or billed"},
+    "missed_deadline": {"class": "wrong"},
+    "rework_loop": {"class": "looped", "description": "Work keeps returning for revision"},
+    "tool_failure": {"class": "errored"},
+    "stalled_no_response": {"class": "no_answer", "description": "No decision from the client or approver"}
+  },
+  "default_outcome": "stalled_no_response",
+  "cost_drivers": {
+    "llm_input_tokens": {"category": "infrastructure", "unit_cost": "0.000003"},
+    "llm_output_tokens": {"category": "infrastructure", "unit_cost": "0.000015"},
+    "pages_processed": {"category": "infrastructure", "unit_cost": "0.01"},
+    "workflow_steps": {"category": "infrastructure", "unit_cost": "0.005"},
+    "associate_minutes": {"category": "labour", "unit_cost": "1.50", "description": "Billable staff time at internal cost"},
+    "partner_minutes": {"category": "labour", "unit_cost": "5.00", "description": "Senior review time at internal cost"},
+    "operations_minutes": {"category": "labour", "unit_cost": "0.70"}
+  },
+  "shared_pools": {
+    "knowledge_platform": {"category": "infrastructure", "driver": "pages_processed"},
+    "practice_operations": {"category": "labour", "driver": null}
+  },
+  "classify": [
+    {"outcome": "incorrect_deliverable", "when": [{"field": "signals.error_found_after_delivery", "op": "eq", "value": true}]},
+    {"outcome": "missed_deadline", "when": [{"field": "signals.days_late", "op": "gt", "value": 0}]},
+    {"outcome": "rework_loop", "when": [{"field": "signals.revision_rounds", "op": "gte", "value": 4}]},
+    {"outcome": "tool_failure", "when": [{"field": "signals.error_code", "op": "exists", "value": true}]},
+    {"outcome": "accepted", "when": [{"field": "signals.accepted", "op": "eq", "value": true}]}
+  ],
+  "impacts": {
+    "accepted": {"value": "90.00"},
+    "incorrect_deliverable": {"penalty": "150.00"},
+    "missed_deadline": {"penalty": "80.00"},
+    "rework_loop": {"penalty": "120.00"},
+    "tool_failure": {"penalty": "25.00"},
+    "stalled_no_response": {"penalty": "35.00"}
+  },
+  "transaction_types": {
+    "proposal_drafting": {
+      "default_usage": {"workflow_steps": 8, "pages_processed": 20},
+      "impacts": {
+        "accepted": {"value": "40.00", "rate": "0.001", "of": "signals.proposal_value"},
+        "missed_deadline": {"penalty": "50.00", "rate": "0.005", "of": "signals.proposal_value"}
+      }
+    },
+    "timesheet_approval": {
+      "description": "Low-value and high-volume, so three rounds already counts as a loop",
+      "default_usage": {"workflow_steps": 3, "operations_minutes": 1},
+      "classify": [
+        {"outcome": "rework_loop", "when": [{"field": "signals.revision_rounds", "op": "gte", "value": 3}]}
+      ],
+      "impacts": {
+        "accepted": {"value": "6.00"},
+        "incorrect_deliverable": {"penalty": "5.00", "rate": "1", "of": "signals.misbilled_amount"},
+        "missed_deadline": {"penalty": "4.00"},
+        "rework_loop": {"penalty": "9.00"},
+        "tool_failure": {"penalty": "2.00"},
+        "stalled_no_response": {"penalty": "3.00"}
+      }
+    },
+    "document_review": {"default_usage": {"workflow_steps": 5, "pages_processed": 40}}
+  }
+}

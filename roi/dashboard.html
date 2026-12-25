@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transaction ROI</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23283a8c' d='M3 1h10v14l-2-1.5L9.5 15 8 13.5 6.5 15 5 13.5 3 15z'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --page: #e4e9f3; --surface: #f8faff; --paper: #ffffff; --ink: #1a2350; --soft: #55608a; --line: #cbd3e6;
+  --axis: #97a3c4; --gain: #257de0; --loss: #d93a3f; --carbon: #283a8c; --on-carbon: #ffffff;
+  --shadow: 0 1px 2px rgba(26,35,80,.12), 0 10px 28px rgba(26,35,80,.14);
+  --display: Bahnschrift, "DIN Alternate", "Avenir Next Condensed", "Roboto Condensed", system-ui, sans-serif;
+  --mono: "Cascadia Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #11152a; --surface: #1a2040; --paper: #232b52; --ink: #e8ecfb; --soft: #a5b0d6; --line: #333d6b;
+    --axis: #5a679c; --gain: #4a9bf2; --loss: #f0696b; --carbon: #a9b8ff; --on-carbon: #11152a;
+    --shadow: 0 10px 28px rgba(0,0,0,.4);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+[hidden] { display: none !important; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--gain); outline-offset: 2px; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 24px 28px 64px; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.soft { color: var(--soft); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+header { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; margin-bottom: 18px; }
+header h1 { font: 700 22px/1.2 var(--display); }
+.industries { display: flex; gap: 8px; overflow-x: auto; padding: 3px 3px 12px; margin: 0 -3px; }
+.industries button { flex: 0 0 auto; text-align: left; border: 1px solid var(--line); background: var(--surface);
+  border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+.industries button:hover { border-color: var(--axis); }
+.industries button[aria-pressed=true] { background: var(--carbon); border-color: var(--carbon); color: var(--on-carbon); }
+.industries strong { display: block; font-weight: 600; }
+.industries span { font: 13px var(--mono); }
+.filters { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: end; margin-bottom: 20px; }
+.filters label { display: grid; gap: 3px; font-size: 13px; color: var(--soft); min-width: 0; }
+.filters :is(input, select), #token input { height: 38px; border: 1px solid var(--axis); border-radius: 6px;
+  background: var(--surface); color: var(--ink); padding: 0 10px; max-width: 100%; }
+.plain { height: 38px; border: 1px solid var(--axis); border-radius: 6px; background: transparent; padding: 0 14px; cursor: pointer; }
+.plain:hover:not(:disabled) { background: var(--line); }
+.plain:disabled { opacity: .45; cursor: default; }
+.solid { background: var(--carbon); border-color: var(--carbon); color: var(--on-carbon); }
+.solid:hover:not(:disabled) { background: var(--carbon); opacity: .88; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 28px; align-items: start; }
+main { display: grid; gap: 20px; min-width: 0; transition: opacity .15s; }
+.busy main { opacity: .55; }
+section { background: var(--surface); border-radius: 12px; padding: 22px 24px; min-width: 0; }
+section > h2, .head h2 { font: 700 19px/1.25 var(--display); }
+.head { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.verdict { font: 700 clamp(28px, 4vw, 46px)/1.08 var(--display); text-wrap: balance; max-width: 20ch; }
+.verdict + p { margin: 12px 0 24px; max-width: 62ch; }
+
+.bars { display: grid; gap: 4px; }
+.bar { display: grid; grid-template-columns: 148px minmax(0, 1fr) 118px; gap: 12px; align-items: center; min-height: 34px; border-radius: 4px; }
+.bar b { font-weight: 500; line-height: 1.2; }
+.bar small { display: block; color: var(--soft); font-size: 12.5px; }
+.bar .num { text-align: right; font-family: var(--mono); font-size: 14px; }
+.bar.total { border-top: 1px solid var(--axis); margin-top: 4px; padding-top: 8px; }
+.bar.total :is(b, .num) { font-weight: 700; }
+.track { position: relative; height: 20px; }
+.track i { position: absolute; top: 0; bottom: 0; min-width: 2px; background: var(--loss); border-radius: 0 4px 4px 0; }
+.track i.neg { border-radius: 4px 0 0 4px; }
+.track i.gain { background: var(--gain); }
+.track::before { content: ""; position: absolute; left: var(--zero, 0); top: -7px; bottom: -7px; width: 1px; background: var(--axis); }
+.key { display: flex; gap: 16px; font-size: 13px; color: var(--soft); margin-top: 12px; }
+.key span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--gain); margin-right: 6px; }
+.key span + span::before { background: var(--loss); }
+
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 6px 12px; cursor: pointer; }
+.seg button:hover { background: var(--line); }
+.seg button[aria-pressed=true] { background: var(--carbon); color: var(--on-carbon); }
+.seg button:focus-visible { outline-offset: -3px; }
+
+#trend { position: relative; }
+#trend svg { display: block; width: 100%; height: 230px; }
+#trend text { fill: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tip { position: absolute; top: 0; pointer-events: none; background: var(--ink); color: var(--surface); border-radius: 6px;
+  padding: 7px 10px; font-size: 13px; line-height: 1.35; white-space: nowrap; }
+.tip b { display: block; font-size: 15px; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 13px; font-weight: 500; color: var(--soft); white-space: nowrap; }
+th button { border: 0; background: none; padding: 0; color: inherit; cursor: pointer; font: inherit; }
+th button:hover { color: var(--ink); text-decoration: underline; }
+th.r, td.r { text-align: right; }
+td.r { font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.pick { cursor: pointer; }
+tr.pick:hover { background: color-mix(in srgb, var(--line) 45%, transparent); }
+tr[aria-current=true] { box-shadow: inset 4px 0 var(--carbon); background: color-mix(in srgb, var(--line) 45%, transparent); }
+td button { border: 0; background: none; padding: 0; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pager { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
+details { margin-top: 12px; }
+summary { cursor: pointer; color: var(--soft); font-size: 14px; }
+.notice { border-left: 4px solid var(--loss); padding: 12px 16px; background: var(--surface); border-radius: 0 8px 8px 0; }
+
+/* The receipt: the one loud object on the page. */
+aside { position: sticky; top: 20px; min-width: 0; }
+.slip { --cut: 9px; background: var(--paper); font: 13.5px/1.5 var(--mono); padding: 26px 22px 34px; filter: none;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), 95% 100%, 90% calc(100% - var(--cut)), 85% 100%, 80% calc(100% - var(--cut)), 75% 100%, 70% calc(100% - var(--cut)), 65% 100%, 60% calc(100% - var(--cut)), 55% 100%, 50% calc(100% - var(--cut)), 45% 100%, 40% calc(100% - var(--cut)), 35% 100%, 30% calc(100% - var(--cut)), 25% 100%, 20% calc(100% - var(--cut)), 15% 100%, 10% calc(100% - var(--cut)), 5% 100%, 0 calc(100% - var(--cut))); }
+.shade { filter: drop-shadow(0 6px 14px rgba(26,35,80,.2)); }
+.slip h2 { font: 700 19px/1.2 var(--display); overflow-wrap: anywhere; }
+.slip dl { display: grid; gap: 3px; border-top: 2px dashed var(--axis); margin-top: 12px; padding-top: 12px; }
+.slip dl div { display: flex; justify-content: space-between; gap: 14px; }
+.slip dt { min-width: 0; overflow-wrap: anywhere; }
+.slip dt small { display: block; color: var(--soft); font-size: 12px; }
+.slip dd { white-space: nowrap; }
+.slip .big { font-size: 25px; font-weight: 700; line-height: 1.3; }
+.stamp { display: inline-block; margin: 16px 0 2px; padding: 3px 12px; border: 3px solid var(--loss); color: var(--loss); border-radius: 5px;
+  font: 700 21px/1.25 var(--display); transform: rotate(-4deg); }
+.stamp.good { border-color: var(--gain); color: var(--gain); }
+.why { margin-top: 10px; font-size: 12.5px; color: var(--soft); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+  .slip.print { animation: print .45s steps(14); }
+  @keyframes print { from { transform: translateY(-14px); } }
+}
+.under { margin-top: 14px; display: grid; gap: 10px; }
+.under p { font-size: 13.5px; }
+.editor textarea { width: 100%; height: 300px; resize: vertical; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface);
+  font: 12.5px/1.5 var(--mono); padding: 10px; margin: 6px 0 8px; white-space: pre; overflow-x: auto; }
+.error { color: var(--loss); font-weight: 500; overflow-wrap: anywhere; }
+
+@media (max-width: 1020px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  main { display: contents; }
+  .layout > main > *, aside { order: 2; }
+  .layout > main > .first { order: 0; }
+  aside { position: static; order: 1; max-width: 460px; width: 100%; justify-self: center; scroll-margin-top: 12px; }
+  .busy .layout { opacity: .55; }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 16px 14px 48px; }
+  section { padding: 18px 16px; }
+  .bar { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 5px 0; }
+  .bar .track { grid-column: 1 / -1; grid-row: 2; height: 14px; }
+  .track::before { top: 0; bottom: 0; }
+  .filters { display: grid; grid-template-columns: 1fr 1fr; }
+  .filters :is(input, select) { width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <header><h1>Transaction ROI</h1><p class="soft" id="tag">What each transaction cost, and what it was worth</p></header>
+
+  <form id="token" hidden>
+    <section><h2>Enter the access token</h2><p class="soft">This server needs the token set in ROI_API_TOKEN. It is kept only until you close this tab.</p><br>
+    <label>Access token <input type="password" id="tokenValue" autocomplete="off" required></label> <button class="plain solid">Continue</button></section>
+  </form>
+  <p id="fatal" class="notice" role="alert" hidden></p>
+  <p id="empty" class="notice" hidden>No transactions yet. Load the sample log with <code>python -m roi ingest data/mock_transactions.jsonl</code>, then reload this page.</p>
+
+  <div id="app" hidden>
+    <nav class="industries" id="industries" aria-label="Industry"></nav>
+    <form class="filters" id="filters">
+      <label>From <input type="date" name="from"></label>
+      <label>To <input type="date" name="to"></label>
+      <label>Journey <select name="journey"></select></label>
+      <label>Channel <select name="channel"></select></label>
+      <label>Team <select name="team"></select></label>
+      <label>Outcome <select name="outcome_class"></select></label>
+      <button type="reset" class="plain">Clear filters</button>
+    </form>
+    <div class="layout">
+      <main>
+        <section class="first" aria-live="polite">
+          <p class="verdict" id="verdict"></p><p id="summary"></p>
+          <div class="bars" id="waterfall"></div>
+          <div class="key"><span>Adds to the result</span><span>Takes away</span></div>
+        </section>
+        <p class="notice" id="notice" hidden></p>
+        <section><div class="head"><h2>Net by outcome</h2></div><div class="bars" id="classes"></div></section>
+        <section>
+          <div class="head"><h2>Net over time</h2><div class="seg" id="period" role="group" aria-label="Period"></div></div>
+          <div id="trend"></div>
+          <details><summary>Show as a table</summary><div class="scroll" id="trendTable"></div></details>
+        </section>
+        <section>
+          <div class="head"><h2>Where it happens</h2><div class="seg" id="group" role="group" aria-label="Group by"></div></div>
+          <div class="scroll" id="breakdown"></div>
+        </section>
+        <section id="versions" hidden>
+          <div class="head"><h2>Same history, different config</h2><label class="soft">Price everything with version <select id="version" class="plain"></select></label></div>
+          <div class="scroll" id="compare"></div>
+        </section>
+        <section>
+          <div class="head"><h2>Transactions that lost the most</h2></div>
+          <div class="scroll" id="worst"></div>
+          <div class="pager"><button class="plain" id="prev" type="button">Previous</button><button class="plain" id="next" type="button">Next</button><span class="soft" id="page"></span></div>
+        </section>
+      </main>
+      <aside id="receiptArea" aria-label="Transaction receipt">
+        <div class="shade"><div class="slip" id="slip" aria-live="polite"></div></div>
+        <div class="under">
+          <button class="plain solid" type="button" id="edit">Edit and re-price</button>
+          <form class="editor" id="editor" hidden>
+            <label for="json">Change any quantity or signal, then price it again. Nothing is saved.</label>
+            <textarea id="json" spellcheck="false"></textarea>
+            <button class="plain solid">Price it</button> <button class="plain" type="button" id="closeEditor">Close</button>
+            <p class="error" id="editError" role="alert"></p>
+          </form>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const CLASSES = {success: "Success", wrong: "Wrong", looped: "Looped", errored: "Errored", no_answer: "No answer"};
+const GROUPS = {journey: "Journey", channel: "Channel", team: "Team", type: "Type", config_version: "Config version"};
+const PERIODS = {day: "Day", week: "Week", month: "Month"};
+const FIELDS = ["from", "to", "journey", "channel", "team", "outcome_class"];
+const PAGE = 10;
+const state = {industry: "", group: "journey", period: "week", page: 0, sort: ["net", 1]};
+let packs = [], currency = "USD", turn = 0, picked = null, trend = [];
+
+// All values from the API are untrusted text, so nodes are built with textContent only.
+function el(tag, props = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k in node && k !== "list" ? node[k] = v : node.setAttribute(k, v);
+  node.append(...kids.filter(k => k != null));
+  return node;
+}
+function svg(tag, attrs, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text != null) node.textContent = text;
+  return node;
+}
+const fill = (id, ...kids) => $(id).replaceChildren(...kids);
+const words = s => { const t = s.replace(/_/g, " "); return t[0].toUpperCase() + t.slice(1); };
+const count = n => n.toLocaleString("en-US");
+const many = n => `${count(n)} transaction${n === 1 ? "" : "s"}`;
+function money(v, {sign = false, digits} = {}) {
+  const small = Math.abs(v) < 1 && v !== 0;
+  return new Intl.NumberFormat("en-US", {style: "currency", currency, signDisplay: sign ? "exceptZero" : "auto",
+    minimumFractionDigits: 2, maximumFractionDigits: digits ?? (small ? 4 : 2)}).format(v).replace("-", "\u2212");
+}
+const fine = v => new Intl.NumberFormat("en-US", {style: "currency", currency, minimumFractionDigits: 4, maximumFractionDigits: 4}).format(v);
+const cash = (v, sign = true) => money(v, {sign, digits: 2});
+const roi = v => v == null ? "\u2014" : v.toFixed(2).replace("-", "\u2212");
+const day = s => new Date(s + "T00:00:00Z");
+const nice = (s, o) => day(s).toLocaleDateString("en-GB", {timeZone: "UTC", ...o});
+
+class Locked extends Error {}
+async function api(path, params, post) {
+  const token = sessionStorage.getItem("roi-token");
+  const headers = token ? {Authorization: "Bearer " + token} : {};
+  if (post) headers["Content-Type"] = "application/json";
+  const query = new URLSearchParams(Object.entries(params || {}).filter(([, v]) => v !== "" && v != null));
+  let response, data;
+  try {
+    response = await fetch(`/v1/${path}?${query}`, post ? {method: "POST", headers, body: post} : {headers});
+    data = await response.json();
+  } catch { throw new Error("Can't reach the server. Check that it is running, then reload."); }
+  if (response.status === 401) throw new Locked();
+  if (!response.ok) throw new Error(data.error || "The server returned an error.");
+  return data;
+}
+function filters() {
+  const form = $("filters"), out = {industry: state.industry};
+  for (const f of FIELDS) out[f] = form.elements[f].value;
+  if (out.to) { const d = day(out.to); d.setUTCDate(d.getUTCDate() + 1); out.to = d.toISOString().slice(0, 10); } // API end is exclusive
+  return out;
+}
+function saveUrl() {
+  const q = new URLSearchParams({industry: state.industry, group: state.group, period: state.period});
+  for (const f of FIELDS) if ($("filters").elements[f].value) q.set(f, $("filters").elements[f].value);
+  history.replaceState(null, "", "?" + q);
+}
+function fail(error) {
+  $("root").classList.remove("busy");
+  if (error instanceof Locked) { $("app").hidden = true; $("token").hidden = false; $("tokenValue").focus(); return; }
+  $("fatal").textContent = error.message; $("fatal").hidden = false;
+}
+
+function segment(id, options, key, then) {
+  fill(id, ...Object.entries(options).map(([value, label]) => el("button", {type: "button", "aria-pressed": state[key] === value,
+    onclick() { state[key] = value; segment(id, options, key, then); $(id).querySelector("[aria-pressed=true]").focus(); saveUrl(); then().catch(fail); }}, label)));
+}
+function table(columns, rows, extra = () => ({})) {
+  const head = el("tr", {}, ...columns.map(c => el("th", {scope: "col", className: c.right ? "r" : "", ...(c.sorted && {"aria-sort": c.sorted})}, c.sort
+    ? el("button", {type: "button", onclick: c.sort}, c.name + (c.sorted ? (c.sorted === "ascending" ? " \u2191" : " \u2193") : "")) : c.name)));
+  return el("table", {}, el("thead", {}, head), el("tbody", {}, ...rows.map(r => el("tr", extra(r),
+    ...columns.map(c => el("td", {className: c.right ? "r" : ""}, c.cell(r)))))));
+}
+// One horizontal bar per row, from `start` to `end` on a shared scale.
+function bars(id, rows) {
+  const low = Math.min(0, ...rows.flatMap(r => [r.start, r.end])), high = Math.max(0, ...rows.flatMap(r => [r.start, r.end]));
+  const at = v => (v - low) / ((high - low) || 1) * 100;
+  fill(id, ...rows.map(r => {
+    const mark = el("i", {className: (r.value >= 0 ? "gain" : "") + (r.end < r.start ? " neg" : "")});
+    mark.style.left = at(Math.min(r.start, r.end)) + "%";
+    mark.style.width = Math.abs(at(r.end) - at(r.start)) + "%";
+    if (!r.value) mark.hidden = true;
+    const track = el("div", {className: "track", "aria-hidden": "true"}, mark);
+    track.style.setProperty("--zero", at(0) + "%");
+    return el("div", {className: "bar" + (r.total ? " total" : ""), title: `${r.name}: ${cash(r.value)}`},
+      el("b", {}, r.name, r.note ? el("small", {}, r.note) : null), track, el("span", {className: "num"}, cash(r.value)));
+  }));
+}
+
+function showSummary(total, classes) {
+  const name = words(state.industry);
+  if (!total) {
+    $("verdict").textContent = "No transactions match these filters.";
+    $("summary").textContent = "Widen the dates or clear a filter.";
+    bars("waterfall", []); bars("classes", []); return;
+  }
+  $("verdict").textContent = total.net >= 0 ? `${name} is ${cash(total.net, false)} ahead.` : `${name} is ${cash(-total.net, false)} behind.`;
+  const leak = classes.filter(c => c.net < 0 && c.outcome_class !== "success").sort((a, b) => a.net - b.net)[0];
+  $("summary").textContent = `${many(total.transactions)} cost ${cash(total.total_cost, false)} to run. ` +
+    (total.roi == null ? "ROI can't be worked out without a cost. " : `Every ${cash(1, false)} spent ${total.roi >= 0 ? "gained" : "lost"} ${cash(Math.abs(total.roi), false)} (ROI ${roi(total.roi)}). `) +
+    (leak ? `The biggest leak is ${CLASSES[leak.outcome_class].toLowerCase()} outcomes: ${cash(leak.net)} over ${count(leak.transactions)}.` : "");
+  let run = 0;
+  const steps = [["Value earned", total.value], ["Penalties", -total.penalty], ["Infrastructure", -total.infrastructure_cost], ["Labour", -total.labour_cost]]
+    .map(([name, value]) => { const start = run; run += value; return {name, value, start, end: run}; });
+  bars("waterfall", [...steps, {name: "Net", value: total.net, start: 0, end: total.net, total: true}]);
+  bars("classes", Object.entries(CLASSES).map(([key, name]) => {
+    const row = classes.find(c => c.outcome_class === key), value = row ? row.net : 0;
+    return {name, value, start: 0, end: value, note: many(row ? row.transactions : 0)};
+  }));
+}
+
+function drawTrend() {
+  const box = $("trend");
+  if (!trend.length) return fill("trend", el("p", {className: "soft"}, "Nothing to plot for these filters."));
+  const W = Math.max(box.clientWidth, 280), H = 230, left = 58, top = 12, bottom = 26;
+  const values = trend.map(t => t.net), low = Math.min(0, ...values), high = Math.max(0, ...values);
+  const raw = ((high - low) || 1) / 4, power = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].find(m => m * power >= raw) * power;
+  const min = Math.floor(low / step) * step, max = Math.ceil(high / step) * step || step;
+  const y = v => top + (max - v) / (max - min) * (H - top - bottom), band = (W - left) / trend.length;
+  const chart = svg("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", tabindex: 0, "aria-label": "Net by " + state.period + ". Use the left and right arrow keys to read each value."});
+  for (let i = 0; min + i * step <= max + step / 1e6; i++) {
+    const v = min + i * step;
+    chart.append(svg("line", {x1: left, x2: W, y1: y(v), y2: y(v), stroke: Math.abs(v) < step / 1e6 ? "var(--axis)" : "var(--line)"}),
+      svg("text", {x: left - 8, y: y(v) + 4, "text-anchor": "end"}, new Intl.NumberFormat("en-US", {notation: "compact", style: "currency", currency, maximumFractionDigits: 1}).format(v).replace("-", "\u2212")));
+  }
+  const cursor = svg("rect", {y: top, height: H - top - bottom, width: band, fill: "var(--line)", opacity: 0});
+  chart.append(cursor);
+  const every = Math.ceil(trend.length / Math.floor((W - left) / 74)), width = Math.min(24, Math.max(1, band - 2));
+  trend.forEach((t, i) => {
+    const x = left + i * band + (band - width) / 2, a = y(0), b = y(t.net), r = Math.min(4, width / 2, Math.abs(a - b)), s = b < a ? 1 : -1;
+    if (t.net) chart.append(svg("path", {fill: t.net > 0 ? "var(--gain)" : "var(--loss)",
+      d: `M${x} ${a}V${b + s * r}Q${x} ${b} ${x + r} ${b}H${x + width - r}Q${x + width} ${b} ${x + width} ${b + s * r}V${a}Z`}));
+    if (i % every === 0) chart.append(svg("text", {x: left + i * band + band / 2, y: H - 6, "text-anchor": "middle"}, t.short));
+  });
+  const tip = el("div", {className: "tip", hidden: true, role: "status"});
+  let at = -1;
+  const show = i => {
+    at = Math.max(0, Math.min(trend.length - 1, i));
+    const t = trend[at], x = left + at * band;
+    cursor.setAttribute("x", x); cursor.setAttribute("opacity", .6);
+    tip.replaceChildren(el("b", {}, cash(t.net)), `${t.long}, ${many(t.transactions)}`);
+    tip.hidden = false;
+    tip.style.left = Math.max(0, Math.min(x + band / 2 - tip.offsetWidth / 2, W - tip.offsetWidth)) + "px";
+  };
+  const hide = () => { tip.hidden = true; cursor.setAttribute("opacity", 0); at = -1; };
+  chart.addEventListener("pointermove", e => show(Math.floor((e.clientX - chart.getBoundingClientRect().left - left) / band)));
+  chart.addEventListener("pointerleave", hide);
+  chart.addEventListener("blur", hide);
+  chart.addEventListener("keydown", e => { const d = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (d) { e.preventDefault(); show(at + d); } });
+  fill("trend", chart, tip);
+}
+async function loadTrend(mine = turn) {
+  const {period} = state, {rows} = await api("report", {...filters(), by: period});
+  if (mine !== turn || period !== state.period) return;
+  const byKey = new Map(rows.map(r => [r[period], r])), keys = [];
+  if (rows.length) { // periods with no transactions still take up space on the axis
+    const full = k => period === "month" ? k + "-01" : k, last = full(rows.at(-1)[period]);
+    for (const d = day(full(rows[0][period])); d.toISOString().slice(0, 10) <= last;) {
+      keys.push(d.toISOString().slice(0, period === "month" ? 7 : 10));
+      period === "month" ? d.setUTCMonth(d.getUTCMonth() + 1) : d.setUTCDate(d.getUTCDate() + (period === "week" ? 7 : 1));
+    }
+  }
+  trend = keys.map(k => {
+    const r = byKey.get(k) || {net: 0, transactions: 0, total_cost: 0}, date = period === "month" ? k + "-01" : k;
+    return {...r, short: nice(date, period === "month" ? {month: "short", year: "2-digit"} : {day: "numeric", month: "short"}),
+      long: (period === "week" ? "Week of " : "") + nice(date, period === "month" ? {month: "long", year: "numeric"} : {day: "numeric", month: "short", year: "numeric"})};
+  });
+  drawTrend();
+  fill("trendTable", table([{name: PERIODS[period], cell: r => r.long}, {name: "Transactions", right: 1, cell: r => count(r.transactions)},
+    {name: "Cost", right: 1, cell: r => cash(r.total_cost, false)}, {name: "Net", right: 1, cell: r => cash(r.net)}], trend));
+}
+async function loadBreakdown(mine = turn) {
+  const {group} = state, {rows} = await api("report", {...filters(), by: group});
+  if (mine !== turn || group !== state.group) return;
+  const columns = [[group, GROUPS[group], r => group === "config_version" ? r[group] : words(r[group])], ["transactions", "Transactions", r => count(r.transactions)], ["total_cost", "Cost", r => cash(r.total_cost, false)],
+    ["value", "Value", r => cash(r.value, false)], ["penalty", "Penalties", r => cash(-r.penalty)], ["net", "Net", r => cash(r.net)],
+    ["net_per_transaction", "Net each", r => cash(r.net_per_transaction)], ["roi", "ROI", r => roi(r.roi)]];
+  const draw = () => {
+    let [key, dir] = state.sort;
+    if (!columns.some(c => c[0] === key)) key = group;
+    const sorted = [...rows].sort((a, b) => dir * (typeof a[key] === "string" ? a[key].localeCompare(b[key]) : (a[key] ?? -Infinity) - (b[key] ?? -Infinity)));
+    fill("breakdown", rows.length ? table(columns.map(([k, name, cell], i) => ({name, cell, right: i > 0, sorted: k === key && (dir > 0 ? "ascending" : "descending"),
+      sort() { state.sort = [k, k === key ? -dir : 1]; draw(); $("breakdown").querySelectorAll("th button")[i].focus(); }})), sorted) : el("p", {className: "soft"}, "Nothing to show for these filters."));
+  };
+  draw();
+}
+async function loadWorst(mine = turn) {
+  const page = state.page, {transactions: rows} = await api("transactions", {...filters(), sort: "worst", limit: PAGE + 1, offset: page * PAGE});
+  if (mine !== turn || page !== state.page) return;
+  const shown = rows.slice(0, PAGE);
+  const pick = r => showStored(r.id).then(() => { if (innerWidth <= 1020) $("receiptArea").scrollIntoView(); }).catch(fail);
+  fill("worst", shown.length ? table([
+    {name: "Transaction", cell: r => el("button", {type: "button", "aria-label": "Show receipt for " + r.id, onclick(e) { e.stopPropagation(); pick(r); }}, r.id)},
+    {name: "Type", cell: r => words(r.type)}, {name: "Outcome", cell: r => words(r.outcome)}, {name: "Team", cell: r => words(r.team)},
+    {name: "Cost", right: 1, cell: r => money(r.total_cost)}, {name: "Impact", right: 1, cell: r => cash(r.impact)}, {name: "Net", right: 1, cell: r => cash(r.net)}],
+    shown, r => ({className: "pick", "data-id": r.id, onclick() { pick(r); }})) : el("p", {className: "soft"}, "No transactions match these filters."));
+  $("prev").disabled = page === 0; $("next").disabled = rows.length <= PAGE;
+  $("page").textContent = shown.length ? `${page * PAGE + 1} to ${page * PAGE + shown.length}` : "";
+  if (shown.length && !picked) await showStored(shown[0].id);
+  mark();
+}
+function mark() { for (const row of $("worst").querySelectorAll("tbody tr")) row.setAttribute("aria-current", row.dataset.id === picked); }
+async function loadCompare(mine = turn) {
+  const version = $("version").value;
+  if ($("versions").hidden) return;
+  const {current, simulated} = await api("simulate", {...filters(), version, by: "outcome_class"});
+  if (mine !== turn || version !== $("version").value) return;
+  const get = (rows, k) => rows.find(r => r.outcome_class === k) || {transactions: 0, net: 0};
+  const lines = Object.entries(CLASSES).map(([k, name]) => ({name, a: get(current, k), b: get(simulated, k)}));
+  const sum = side => ({transactions: lines.reduce((s, l) => s + l[side].transactions, 0), net: lines.reduce((s, l) => s + l[side].net, 0)});
+  lines.push({name: "All outcomes", a: sum("a"), b: sum("b")});
+  fill("compare", table([{name: "Outcome", cell: r => r.name}, {name: "Transactions now", right: 1, cell: r => count(r.a.transactions)}, {name: "Net now", right: 1, cell: r => cash(r.a.net)},
+    {name: `Transactions under ${version}`, right: 1, cell: r => count(r.b.transactions)}, {name: `Net under ${version}`, right: 1, cell: r => cash(r.b.net)},
+    {name: "Change", right: 1, cell: r => cash(r.b.net - r.a.net)}], lines));
+}
+
+const TESTS = {eq: "is", ne: "is not", gt: "is above", gte: "is at least", lt: "is below", lte: "is at most", in: "is one of"};
+function reason(r) {
+  if (r.classified_by === "override") return "Set by a reviewer.";
+  if (r.classified_by === "default") return "No rule matched, so the default outcome applies.";
+  const pack = packs.find(p => p.industry === r.industry && p.version === r.config_version), index = +r.classified_by.match(/\[(\d+)\]$/)[1];
+  const rule = pack && (r.classified_by.startsWith("classify") ? pack.classify : pack.transaction_types[r.type].classify)[index];
+  if (!rule) return "Rule " + r.classified_by;
+  return "Because " + rule.when.map(c => {
+    const field = words(c.field.replace(/^(signals|usage)\./, "")).toLowerCase();
+    if (c.op === "exists") return `${field} ${c.value ? "was" : "was not"} reported`;
+    if (c.op === "repeats") return `${field} repeat ${c.value.count} or more times`;
+    return `${field} ${TESTS[c.op]} ${[].concat(c.value).join(", ")}`;
+  }).join(" and ") + ".";
+}
+function printReceipt(r, note) {
+  currency = r.currency;
+  const line = (label, detail, amount, cls = "") => el("div", {className: cls}, el("dt", {}, label, detail ? el("small", {}, detail) : null), el("dd", {}, amount));
+  const slip = $("slip");
+  slip.replaceChildren(
+    el("h2", {}, words(r.type)),
+    el("div", {}, r.id), el("div", {className: "soft"}, r.timestamp.replace("T", " ").replace("Z", " UTC")),
+    el("div", {className: "soft"}, `${words(r.channel)}, ${words(r.team)}`),
+    el("dl", {}, ...r.lines.filter(l => l.amount || l.quantity).map(l => line(words(l.driver), `${count(l.quantity)} \u00d7 ${money(l.unit_cost, {digits: 6})}${l.estimated ? ", estimated" : ""}`, fine(l.amount))),
+      ...r.shared.map(s => line(words(s.pool), "share of a team bill", fine(s.amount)))),
+    el("dl", {}, line("Cost", "", fine(r.total_cost)), line(r.impact >= 0 ? "Value" : "Penalty", words(r.outcome), cash(r.impact))),
+    el("dl", {}, line("Net", "", cash(r.net), "big"), line("ROI", "", roi(r.roi))),
+    el("div", {className: "stamp" + (r.outcome_class === "success" ? " good" : "")}, CLASSES[r.outcome_class]),
+    el("p", {className: "why"}, `${reason(r)} Config ${r.config_version}.${note ? " " + note : ""}`));
+  slip.classList.remove("print"); void slip.offsetWidth; slip.classList.add("print");
+}
+let asked = 0;
+async function showStored(id) {
+  const mine = ++asked, r = await api("receipt", {industry: state.industry, id});
+  if (mine !== asked) return;
+  picked = id; mark(); printReceipt(r);
+  $("json").value = JSON.stringify(r.transaction, null, 2); $("editError").textContent = "";
+}
+
+async function refresh() {
+  const mine = ++turn;
+  $("fatal").hidden = true; $("root").classList.add("busy"); saveUrl();
+  picked = null; state.page = 0;
+  const f = filters();
+  const [{rows: [total]}, {rows: classes}, {unallocated}] = await Promise.all([api("report", f), api("report", {...f, by: "outcome_class"}), api("unallocated", {industry: state.industry})]);
+  if (mine !== turn) return;
+  if (total) currency = total.currency;
+  showSummary(total, classes);
+  const notes = [];
+  if (total?.unmatched) notes.push(`${many(total.unmatched)} matched no rule and got the default outcome.`);
+  if (unallocated.length) notes.push(`Shared bills worth ${cash(unallocated.reduce((s, u) => s + u.amount, 0), false)} are not in these costs because no transactions use them.`);
+  $("notice").textContent = notes.join(" "); $("notice").hidden = !notes.length;
+  $("receiptArea").hidden = !total;
+  await Promise.all([loadTrend(mine), loadBreakdown(mine), loadWorst(mine)]);
+  if (mine !== turn) return;
+  $("root").classList.remove("busy");
+  await loadCompare(mine); // slowest, so it must not hold up the rest
+}
+async function choose(industry, wanted = {}) {
+  state.industry = industry;
+  for (const b of $("industries").children) b.setAttribute("aria-pressed", b.dataset.industry === industry);
+  const {rows} = await api("report", {industry, by: "journey,channel,team"}), form = $("filters");
+  if (industry !== state.industry) return;
+  const options = (name, entries) => { form.elements[name].replaceChildren(el("option", {value: ""}, "All"), ...entries.map(([v, t]) => el("option", {value: v}, t))); };
+  for (const f of ["journey", "channel", "team"]) options(f, [...new Set(rows.map(r => r[f]))].sort().map(v => [v, words(v)]));
+  options("outcome_class", Object.entries(CLASSES));
+  for (const f of FIELDS) { form.elements[f].value = wanted[f] || ""; if (form.elements[f].value !== (wanted[f] || "")) form.elements[f].value = ""; }
+  const versions = packs.filter(p => p.industry === industry);
+  $("versions").hidden = versions.length < 2;
+  fill("version", ...versions.map(p => el("option", {value: p.version}, p.version))); $("version").value = versions.at(-1)?.version;
+  $("editor").hidden = true; $("edit").hidden = false;
+  await refresh();
+}
+async function start() {
+  const url = Object.fromEntries(new URLSearchParams(location.search));
+  const [meta, {rows}] = await Promise.all([api("packs"), api("report", {by: "industry"})]);
+  packs = meta.packs;
+  $("token").hidden = true; $("fatal").hidden = true;
+  if (meta.read_only) $("tag").textContent += ". Demo with made-up data.";
+  if (!rows.length) { $("empty").hidden = false; return; }
+  $("app").hidden = false;
+  if (GROUPS[url.group]) state.group = url.group;
+  if (PERIODS[url.period]) state.period = url.period;
+  segment("group", GROUPS, "group", loadBreakdown);
+  segment("period", PERIODS, "period", loadTrend);
+  fill("industries", ...rows.map(r => { currency = r.currency; return el("button", {type: "button", "data-industry": r.industry, onclick() { choose(r.industry).catch(fail); }},
+    el("strong", {}, words(r.industry)), el("span", {}, cash(r.net))); }));
+  await choose(rows.some(r => r.industry === url.industry) ? url.industry : rows[0].industry, url);
+}
+
+$("filters").addEventListener("change", () => refresh().catch(fail));
+$("filters").addEventListener("submit", e => e.preventDefault());
+$("filters").addEventListener("reset", () => setTimeout(() => refresh().catch(fail)));
+$("version").addEventListener("change", () => loadCompare().catch(fail));
+$("prev").addEventListener("click", () => { state.page--; loadWorst().catch(fail); });
+$("next").addEventListener("click", () => { state.page++; loadWorst().catch(fail); });
+$("token").addEventListener("submit", e => { e.preventDefault(); sessionStorage.setItem("roi-token", $("tokenValue").value); $("tokenValue").value = ""; start().catch(fail); });
+$("edit").addEventListener("click", () => { $("editor").hidden = false; $("edit").hidden = true; $("json").focus(); });
+$("closeEditor").addEventListener("click", () => { $("editor").hidden = true; $("edit").hidden = false; $("edit").focus(); if (picked) showStored(picked).catch(fail); });
+$("editor").addEventListener("submit", async e => {
+  e.preventDefault(); $("editError").textContent = "";
+  try { const mine = ++asked, r = await api("quote", {}, $("json").value); if (mine === asked) printReceipt(r, "Not saved. Team bills are left out."); }
+  catch (error) { if (error instanceof Locked) fail(error); else $("editError").textContent = error.message; }
+});
+let resize; addEventListener("resize", () => { clearTimeout(resize); resize = setTimeout(() => trend.length && drawTrend(), 120); });
+start().catch(fail);
+</script>
+</body>
+</html>

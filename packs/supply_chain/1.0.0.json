@@ -1,0 +1,67 @@
+{
+  "industry": "supply_chain",
+  "version": "1.0.0",
+  "effective_from": "2025-01-01T00:00:00Z",
+  "currency": "USD",
+  "description": "Procure-to-pay and logistics transactions. Values are illustrative and must be replaced with your own.",
+  "outcomes": {
+    "fulfilled": {"class": "success"},
+    "quantity_or_price_mismatch": {"class": "wrong", "description": "Confirmed quantity, price or item differs from what was ordered"},
+    "missed_cutoff": {"class": "wrong", "description": "Shipment booked after the carrier cutoff"},
+    "duplicate_payment": {"class": "wrong", "description": "Invoice matched and paid a second time"},
+    "resubmission_loop": {"class": "looped", "description": "Same document sent three or more times"},
+    "integration_failure": {"class": "errored"},
+    "no_partner_response": {"class": "no_answer", "description": "Supplier or carrier never confirmed"}
+  },
+  "default_outcome": "no_partner_response",
+  "cost_drivers": {
+    "edi_messages": {"category": "infrastructure", "unit_cost": "0.02"},
+    "erp_api_calls": {"category": "infrastructure", "unit_cost": "0.002"},
+    "ocr_pages": {"category": "infrastructure", "unit_cost": "0.03"},
+    "planner_minutes": {"category": "labour", "unit_cost": "0.80", "description": "Buyer, planner or accounts payable time"},
+    "warehouse_minutes": {"category": "labour", "unit_cost": "0.50"}
+  },
+  "shared_pools": {
+    "integration_platform": {"category": "infrastructure", "driver": "edi_messages"},
+    "control_tower": {"category": "labour", "driver": null}
+  },
+  "classify": [
+    {"outcome": "quantity_or_price_mismatch", "when": [{"field": "signals.matched", "op": "eq", "value": false}]},
+    {"outcome": "resubmission_loop", "when": [{"field": "signals.submissions", "op": "gte", "value": 3}]},
+    {"outcome": "integration_failure", "when": [{"field": "signals.error_code", "op": "exists", "value": true}]},
+    {"outcome": "fulfilled", "when": [{"field": "signals.confirmed", "op": "eq", "value": true}]}
+  ],
+  "impacts": {
+    "fulfilled": {"value": "6.00"},
+    "quantity_or_price_mismatch": {"penalty": "25.00"},
+    "missed_cutoff": {"penalty": "40.00", "rate": "0.02", "of": "signals.order_value"},
+    "duplicate_payment": {"penalty": "15.00", "rate": "0.05", "of": "signals.order_value"},
+    "resubmission_loop": {"penalty": "18.00"},
+    "integration_failure": {"penalty": "8.00"},
+    "no_partner_response": {"penalty": "12.00"}
+  },
+  "transaction_types": {
+    "purchase_order": {
+      "default_usage": {"edi_messages": 2, "erp_api_calls": 4},
+      "impacts": {
+        "fulfilled": {"value": "2.00", "rate": "0.002", "of": "signals.order_value"},
+        "quantity_or_price_mismatch": {"penalty": "20.00", "rate": "0.03", "of": "signals.order_value"}
+      }
+    },
+    "shipment_booking": {
+      "default_usage": {"edi_messages": 3, "erp_api_calls": 5},
+      "classify": [
+        {"outcome": "missed_cutoff", "when": [{"field": "signals.hours_past_cutoff", "op": "gt", "value": 0}]}
+      ],
+      "impacts": {"fulfilled": {"value": "9.00"}}
+    },
+    "goods_receipt": {"default_usage": {"erp_api_calls": 6, "warehouse_minutes": 4}},
+    "invoice_match": {
+      "default_usage": {"erp_api_calls": 5, "ocr_pages": 2},
+      "classify": [
+        {"outcome": "duplicate_payment", "when": [{"field": "signals.already_paid", "op": "eq", "value": true}]}
+      ],
+      "impacts": {"fulfilled": {"value": "5.00"}}
+    }
+  }
+}

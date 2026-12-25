@@ -1,0 +1,44 @@
+{
+  "industry": "chatbot",
+  "version": "1.0.0",
+  "effective_from": "2025-01-01T00:00:00Z",
+  "currency": "USD",
+  "description": "Text assistants. Values are illustrative; replace with your own.",
+  "outcomes": {
+    "resolved": {"class": "success"},
+    "incorrect_answer": {"class": "wrong"},
+    "looped_question": {"class": "looped", "description": "Bot asks essentially the same question three or more times"},
+    "bot_error": {"class": "errored"},
+    "unanswered": {"class": "no_answer"}
+  },
+  "default_outcome": "unanswered",
+  "cost_drivers": {
+    "input_tokens": {"category": "infrastructure", "unit_cost": "0.000003"},
+    "output_tokens": {"category": "infrastructure", "unit_cost": "0.000015"},
+    "messages": {"category": "infrastructure", "unit_cost": "0.0005"},
+    "agent_minutes": {"category": "labour", "unit_cost": "0.65"}
+  },
+  "shared_pools": {
+    "model_hosting": {"category": "infrastructure", "driver": "output_tokens"},
+    "conversation_design": {"category": "labour", "driver": null}
+  },
+  "classify": [
+    {"outcome": "bot_error", "when": [{"field": "signals.error_code", "op": "exists", "value": true}]},
+    {"outcome": "looped_question", "when": [{"field": "signals.bot_turns", "op": "repeats", "value": {"count": 3, "similarity": "0.7"}}]},
+    {"outcome": "incorrect_answer", "when": [{"field": "signals.answer_correct", "op": "eq", "value": false}]},
+    {"outcome": "incorrect_answer", "when": [{"field": "signals.reopened_within_hours", "op": "lte", "value": 24}]},
+    {"outcome": "resolved", "when": [{"field": "signals.resolved", "op": "eq", "value": true}]}
+  ],
+  "impacts": {
+    "resolved": {"value": "4.00"},
+    "incorrect_answer": {"penalty": "5.00"},
+    "looped_question": {"penalty": "10.00"},
+    "bot_error": {"penalty": "2.00"},
+    "unanswered": {"penalty": "1.50"}
+  },
+  "transaction_types": {
+    "order_status": {"default_usage": {"messages": 4}},
+    "billing_question": {"default_usage": {"messages": 6}, "impacts": {"incorrect_answer": {"penalty": "12.00"}}},
+    "account_change": {"default_usage": {"messages": 6}}
+  }
+}
